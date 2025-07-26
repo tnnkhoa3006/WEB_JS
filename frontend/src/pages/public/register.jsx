@@ -4,27 +4,28 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 import logo from '../../assets/images/logo.png'
 import { useNavigate } from 'react-router-dom'
-import styles from '../../assets/css/page.css/register.module.css'
+import styles from '../../assets/css/page.css/public.css/register.module.css'
 
 export default function register() {
   const navigate = useNavigate()
   const [data, setData] = useState({
     name: '',
     email: '',
-    password: ''
+    password: '',
+    confirmPassword: ''
   })
 
 
   const registerUser = async (e) => {
     e.preventDefault()
-    const { name, email, password } = data
+    const { name, email, password, confirmPassword } = data
     try {
-      const {data} = await axios.post('/register', { name, email, password })
+      const {data} = await axios.post('/auth/register', { name, email, password, confirmPassword })
       if (data.error) {
         toast.error(data.error)
       }else {
         setData(data.user || null)
-        setData({})
+        setData({ name: '', email: '', password: '', confirmPassword: '' })
         toast.success('Register successful. Let`s Login!')
         navigate('/login')
       }
@@ -49,6 +50,10 @@ export default function register() {
       <div className={styles.formGroup}>
         <label htmlFor="password" className={styles.label}>Password</label>
         <input type="password" id="password" className={styles.input} name="password" placeholder='enter password ...' value={data.password} onChange={(e) => setData({ ...data, password: e.target.value })}/>
+      </div>
+      <div className={styles.formGroup}>
+        <label htmlFor="confirmPassword" className={styles.label}>Confirm Password</label>
+        <input type="password" id="confirmPassword" className={styles.input} name="confirmPassword" placeholder='confirm password ...' value={data.confirmPassword} onChange={(e) => setData({ ...data, confirmPassword: e.target.value })}/>
       </div>
       <button type="submit" className={styles.button}>Register</button>
     </form>

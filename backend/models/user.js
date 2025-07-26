@@ -10,6 +10,8 @@ const userSchema = new Schema({
     enum: ['user', 'admin'],
     default: 'user'
     },
+    balance: { type: Number, default: 100000 },
+    avatar: { type: String, default: '' }, // Default avatar path
     purchasedBooks: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Book' }],
 }, { timestamps: true });
 

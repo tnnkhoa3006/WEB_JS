@@ -14,18 +14,20 @@ const getAllBooks = async (req, res) => {
 }
 
 const getBookById = async (req, res) => {
-  const { id } = req.params;
   try {
-    const book = await Book.findById(id);
-    if (!book) {
-      return res.status(404).json({ message: 'Book not found' });
-    }
-    res.status(200).json(book);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error fetching book' });
+    const book = await Book.findById(req.params.id).populate('category');
+
+    if (!book) return res.status(404).json({ message: 'Không tìm thấy sách' });
+
+    // ✅ Tăng lượt xem
+    book.views = (book.views || 0) + 1;
+    await book.save();
+
+    res.json(book);
+  } catch (err) {
+    res.status(500).json({ message: 'Lỗi server', error: err });
   }
-}
+};
 
 const createBook = async (req, res) => {
   const { title, author, description, price, category, type, contentUrl, coverImage, isPaid } = req.body;
@@ -56,10 +58,19 @@ const createBook = async (req, res) => {
   }
 };
 
-const removeFile = (filePath) => {
-  const fullPath = path.join(__dirname, '..', filePath);
+const removeFile = (fileUrl) => {
+  // Nếu là URL, chỉ lấy phần sau `/uploads/`
+  const uploadsIndex = fileUrl.indexOf('/uploads/');
+  if (uploadsIndex === -1) return; // Không hợp lệ
+
+  const relativePath = fileUrl.substring(uploadsIndex); // "/uploads/covers/abc.jpg"
+  const fullPath = path.join(__dirname, '..', relativePath); // Dẫn đến đúng file trong hệ thống
+
   if (fs.existsSync(fullPath)) {
     fs.unlinkSync(fullPath);
+    console.log('Đã xóa:', fullPath);
+  } else {
+    console.warn('Không tìm thấy file:', fullPath);
   }
 };
 
@@ -134,10 +145,42 @@ const deleteBook = async (req, res) => {
   }
 };
 
+const searchBooks = async (req, res) => {
+  try {
+    const { title, category } = req.query;
+
+    const query = {};
+    if (title) {
+      query.title = { $regex: title, $options: 'i' }; // không phân biệt hoa thường
+    }
+    if (category) {
+      query.category = category;
+    }
+
+    const books = await Book.find(query).populate('category');
+    res.json(books);
+  } catch (error) {
+    console.error('Lỗi khi tìm kiếm sách:', error);
+    res.status(500).json({ message: 'Lỗi server khi tìm kiếm sách' });
+  }
+};
+
+const getBooksByCategory = async (req, res) => {
+  try {
+    const categoryId = req.params.id;
+    const books = await Book.find({ category: categoryId }).populate('category');
+    res.json(books);
+  } catch (error) {
+    res.status(500).json({ error: 'Lỗi server khi lọc theo thể loại' });
+  }
+};
+
 module.exports = {
   getAllBooks,
   getBookById,
   createBook,
   updateBook,
-  deleteBook
+  deleteBook,
+  searchBooks,
+  getBooksByCategory
 }

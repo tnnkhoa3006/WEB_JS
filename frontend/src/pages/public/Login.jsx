@@ -1,10 +1,11 @@
 import React from 'react'
 import { useState } from 'react'
 import axios from 'axios'
+import { Link } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
 import {useNavigate} from 'react-router-dom'
 import logo from '../../assets/images/logo.png'
-import styles from '../../assets/css/page.css/login.module.css'
+import styles from '../../assets/css/page.css/public.css/login.module.css'
 import { useContext } from 'react'
 import { UserContext } from '../../../context/userContext'
 
@@ -16,29 +17,33 @@ export default function Login() {
     password: ''
   })
 
-  const loginUser = async (e) => {
-    e.preventDefault()
-    const { email, password } = data
-    try {
-      const { data } = await axios.post('/login', { email, password })
-      if (data.error) {
-        toast.error(data.error)
-      } else {
-        setUser(data.user || null)
-        setData({})
-        toast.success('Login successful')
-        // Redirect to the home page or any other page
-        if (data.user.role === 'admin') {
-          Navigate('/admin')
-        }
-        else {
-          Navigate('/')
-        }
-      }
-    } catch (error) {
+const loginUser = async (e) => {
+  e.preventDefault();
+  const { email, password } = data;
 
+  try {
+    const res = await axios.post('/auth/login', { email, password });
+    if (res.data.error) {
+      toast.error(res.data.error);
+      return;
     }
+    // Gọi /profile để lấy đầy đủ thông tin user (bao gồm purchasedBooks)
+    const profileRes = await axios.get('/auth/profile');
+    setUser(profileRes.data);
+
+    setData({ email: '', password: '' });
+    toast.success('Đăng nhập thành công');
+
+    if (profileRes.data.role === 'admin') {
+      Navigate('/admin');
+    } else {
+      Navigate('/');
+    }
+  } catch (error) {
+    toast.error('Lỗi khi đăng nhập');
   }
+};
+
   return (
     <form className={styles.form} onSubmit={loginUser}>
       <div className={styles.logoContainer}>
@@ -71,6 +76,11 @@ export default function Login() {
         />
       </div>
       <button className={styles.button} type="submit">Login</button>
+      <div style={{ marginTop: '10px', textAlign: 'right' }}>
+        <Link to="/forgot-password" style={{ color: '#007bff', textDecoration: 'none' }}>
+          Quên mật khẩu?
+        </Link>
+      </div>
     </form>
   )
 }

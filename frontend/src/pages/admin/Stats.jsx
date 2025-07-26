@@ -15,7 +15,7 @@ function Stats() {
     // Gọi API để lấy thông tin thống kê
     const fetchStats = async () => {
       try {
-        const { data } = await axios.get('/admin/stats');
+        const { data } = await axios.get('/stats/admin/stats');
         setStats(data);
       } catch (error) {
         console.log('Error fetching stats:', error);

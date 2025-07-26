@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from "react-router-dom";
-import AdminHeader from '../../components/AdminHeader'
+import AdminHeader from '../../components/Header/AdminHeader'
 import styles from '../../assets/css/page.css/admin.css/adminDashboard.module.css'
 
 export default function AdminDashboard() {

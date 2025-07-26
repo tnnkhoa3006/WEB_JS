@@ -10,9 +10,21 @@ const bookSchema = new mongoose.Schema({
   author: String,
   isPaid: { type: Boolean, default: false },
   price: { type: Number, default: 0 },
-  contentUrl: String, // có thể là file, link pdf hoặc link ảnh truyện
+  contentUrl: String,
   coverImage: String,
+  views: { type: Number, default: 0 },
+  totalChapters: {
+    type: Number,
+    default: 0
+  }
 }, { timestamps: true });
+
+// Thêm virtual để lấy chapters
+bookSchema.virtual('chapters', {
+  ref: 'Chapter',
+  localField: '_id',
+  foreignField: 'bookId'
+});
 
 // Tạo model từ schema
 const BookModel = mongoose.model('Book', bookSchema);

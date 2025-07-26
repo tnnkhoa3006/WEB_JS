@@ -13,6 +13,25 @@
   margin-bottom: 1.5rem;
 }
 
+.searchInput {
+  width: 100%;
+  max-width: 300px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  background-color: #fff;
+  color: #333;
+  border: 1px solid #535050;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: all 0.2s ease-in-out;
+  outline: none;
+}
+
+.searchInput:focus {
+  border-color: #007bff;
+  box-shadow: 0 0 5px rgba(0, 123, 255, 0.4);
+}
+
 .userTable {
   width: 100%;
   border-collapse: collapse;

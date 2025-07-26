@@ -1,48 +1,86 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import axios from 'axios'
 import styles from '../../assets/css/page.css/admin.css/userManager.module.css'
 import { toast } from 'react-hot-toast'
-import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 
 function ManageUsers() {
+  const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [editingUserId, setEditingUserId] = useState(null);
   const [newRole, setNewRole] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [editingBalanceUserId, setEditingBalanceUserId] = useState(null);
+  const [newBalance, setNewBalance] = useState('');
+
 
   const fetchUsers = async () => {
     try {
-      const res = await axios.get('/admin/users');
+      const res = await axios.get('/users/admin/users');
       setUsers(res.data);
-    } catch (err) {
-      toast.error('Lỗi khi tải danh sách người dùng');
-      console.error(err);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      toast.error('Không thể tải danh sách người dùng');
     }
   };
 
-  const handleDelete = async (userId) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa người dùng này?')) return;
+  const handleDeleteUser = async (userId) => {
+    if (!window.confirm('Bạn có chắc chắn muốn xóa người dùng này?')) {
+      return;
+    }
+
     try {
-      await axios.delete(`/admin/users/${userId}`);
+      await axios.delete(`/users/admin/users/${userId}`);
+      setUsers(users.filter(user => user._id !== userId));
       toast.success('Đã xóa người dùng');
       fetchUsers();
     } catch (err) {
-      toast.error('Lỗi khi xóa người dùng');
+      if (err.response?.status === 403) {
+        toast.error('Bạn không có quyền xóa người dùng');
+      } else {
+        toast.error('Lỗi khi xóa người dùng');
+      }
       console.error(err);
     }
   };
 
   const handleUpdateRole = async (userId) => {
     try {
-      await axios.patch(`/admin/users/${userId}`, { role: newRole });
+      await axios.patch(`/users/admin/users/${userId}`, { role: newRole });
       toast.success('Cập nhật quyền thành công');
       setEditingUserId(null);
       fetchUsers();
     } catch (err) {
-      toast.error('Lỗi khi cập nhật quyền');
+      if (err.response?.status === 403) {
+        toast.error('Bạn không có quyền cập nhật quyền người dùng');
+      } else {
+        toast.error('Lỗi khi cập nhật quyền');
+      }
       console.error(err);
     }
   };
+
+  const handleUpdateBalance = async (userId) => {
+    try {
+      await axios.patch(`/users/admin/users/${userId}/balance`, { amount: parseFloat(newBalance) });
+      toast.success('Cập nhật số dư thành công');
+      setEditingBalanceUserId(null);
+      fetchUsers();
+    } catch (err) {
+      if (err.response?.status === 403) {
+        toast.error('Bạn không có quyền cập nhật số dư');
+      } else {
+        toast.error('Lỗi khi cập nhật số dư');
+      }
+      console.error(err);
+    }
+  };
+
+  const filteredUsers = users.filter((user) =>
+    user.name?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
 
   useEffect(() => {
     fetchUsers();
@@ -52,17 +90,25 @@ function ManageUsers() {
   return (
     <div className={styles.container}>
       <h2>Quản lý người dùng</h2>
+      <input
+        type="text"
+        placeholder="Tìm kiếm người dùng theo tên..."
+        className={styles.searchInput}
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+      />
       <table className={styles.userTable}>
         <thead>
           <tr>
             <th>Tên</th>
             <th>Email</th>
             <th>Quyền</th>
+            <th>Số dư</th>
             <th>Hành động</th>
           </tr>
         </thead>
         <tbody>
-          {users.map((user) => (
+          {filteredUsers.map((user) => (
             <tr key={user._id}>
               <td>{user.name || 'Chưa có tên'}</td>
               <td>{user.email}</td>
@@ -94,7 +140,33 @@ function ManageUsers() {
                 )}
               </td>
               <td>
-                <button onClick={() => handleDelete(user._id)}>Xóa</button>
+                {editingBalanceUserId === user._id ? (
+                  <>
+                    <input
+                      type="number"
+                      value={newBalance}
+                      onChange={(e) => setNewBalance(e.target.value)}
+                      placeholder="Số dư mới"
+                    />
+                    <button onClick={() => handleUpdateBalance(user._id)}>Lưu</button>
+                    <button onClick={() => setEditingBalanceUserId(null)}>Hủy</button>
+                  </>
+                ) : (
+                  <>
+                    {user.balance}đ
+                    <button
+                      onClick={() => {
+                        setEditingBalanceUserId(user._id);
+                        setNewBalance(user.balance);
+                      }}
+                    >
+                      Sửa
+                    </button>
+                  </>
+                )}
+              </td>
+              <td>
+                <button onClick={() => handleDeleteUser(user._id)}>Xóa</button>
               </td>
             </tr>
           ))}
