@@ -10,27 +10,6 @@ const comparePasswords = async (password, hashedPassword) => {
     return await bcrypt.compare(password, hashedPassword);
 }
 
-const isAdmin = async (req, res, next) => {
-    try {
-        const { token } = req.cookies;
-        if (!token) {
-            return res.status(401).json({ error: 'Unauthorized - No token provided' });
-        }
-
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(decoded.id);
-
-        if (!user || user.role !== 'admin') {
-            return res.status(403).json({ error: 'Forbidden - Admin access required' });
-        }
-
-        req.user = user;
-        next();
-    } catch (error) {
-        return res.status(401).json({ error: 'Unauthorized - Invalid token' });
-    }
-};
-
 const isAuthenticated = async (req, res, next) => {
     try {
         const { token } = req.cookies;
@@ -50,6 +29,13 @@ const isAuthenticated = async (req, res, next) => {
     } catch (error) {
         return res.status(401).json({ error: 'Unauthorized - Invalid token' });
     }
+};
+
+const isAdmin = (req, res, next) => {
+    if (req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Forbidden - Unauthorized access' });
+    }
+    next();
 };
 
 module.exports = { 
